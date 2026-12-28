@@ -121,6 +121,7 @@ class Bot:
 
     # ---- quotes -----------------------------------------------------
     def deribit_ticker(self, instrument: str) -> dict:
+        time.sleep(0.4)  # Deribit public rate limit (429s seen unthrottled)
         data = http_json(f"{DERIBIT}/ticker?instrument_name={instrument}")
         return data["result"]
 
@@ -168,7 +169,10 @@ class Bot:
             ticker = self.deribit_ticker(symbol)
             bid, ask = float(ticker["best_bid_price"]), float(ticker["best_ask_price"])
             mid = (bid + ask) / 2
-            if mid <= 0 or (ask - bid) / mid > 0.09:
+            # Venue refuses spreads over 10% of mid and penalizes over 5%
+            # by 10% of the spread — small next to a week of theta, and
+            # far wings are routinely 8-10% wide, so allow up to 9.9%.
+            if mid <= 0 or (ask - bid) / mid > 0.099:
                 log(f"{name}: skip, {symbol} spread {bid}/{ask} too wide")
                 return
             quotes[symbol] = (bid, ask)

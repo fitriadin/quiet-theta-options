@@ -32,7 +32,7 @@ $100k paper equity:
   also puts a US listed option fill in the window, so the window is
   signed on the NYSE trading-day grid the scorer annualizes with.
 - Wings are bought before shorts are sold, so the position is never
-  naked short. Legs whose quoted spread exceeds 9% of mid are skipped
+  naked short. Legs whose quoted spread exceeds 9.9% of mid are skipped
   (the venue refuses over 10% and penalizes over 5%).
 - **Exits**: take profit when a crypto structure can be closed for
   ≤ 40% of its entry credit; stop at ≥ 2.2× the credit; flatten
