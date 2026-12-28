@@ -144,8 +144,19 @@ class Bot:
             return
         idx = http_json(f"{DERIBIT}/get_index_price?index_name={base.lower()}_usdc")
         spot = float(idx["result"]["index_price"])
+        # Snap target strikes to strikes Deribit actually lists for this
+        # expiry (the grid has gaps, e.g. no BTC 41000 on 8 Jan).
+        listed = http_json(f"{DERIBIT}/get_instruments?currency=USDC&kind=option&expired=false")
+        strikes = sorted({
+            float(item["strike"]) for item in listed["result"]
+            if item["instrument_name"].startswith(f"{base}_USDC-{CRYPTO_EXPIRY}-")
+        })
+        if not strikes:
+            log(f"{name}: no listed strikes for {base} {CRYPTO_EXPIRY}")
+            return
         def strike(frac: float) -> int:
-            return int(round(frac * spot / strike_step) * strike_step)
+            target = frac * spot
+            return int(min(strikes, key=lambda k: abs(k - target)))
         legs = [  # (symbol, side, sign) short wings sold, long wings bought
             (f"{base}_USDC-{CRYPTO_EXPIRY}-{strike(0.91)}-P", "sell"),
             (f"{base}_USDC-{CRYPTO_EXPIRY}-{strike(0.85)}-P", "buy"),
